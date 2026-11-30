@@ -1,8 +1,6 @@
-name: Build 插件收纳
+name: Build 插件收纳精简版
 
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
     inputs:
       scheme:
@@ -12,7 +10,7 @@ on:
         default: roothide
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -40,15 +38,15 @@ jobs:
         run: |
           xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -framework Foundation -ISources Sources/HaogeSettingsShelfGrouping.m Validation/TopPlacementTests.m -o "$RUNNER_TEMP/settingsshelf-top-tests"
           "$RUNNER_TEMP/settingsshelf-top-tests"
-      - name: Run guard toggle and ABI regression tests
+      - name: Run actual name-only production code regression tests
         run: |
-          xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -framework Foundation Validation/GuardTests.m -o "$RUNNER_TEMP/settingsshelf-guard-tests"
-          "$RUNNER_TEMP/settingsshelf-guard-tests"
-      - name: Run account placement and customization size regression tests
+          xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -DHAOGE_SETTINGSSHELF_NAME_TESTS=1 -framework Foundation -ISources Sources/HaogeSettingsShelfGrouping.m Sources/HaogeSettingsShelfCustomization.m Validation/NameTests.m -o "$RUNNER_TEMP/settingsshelf-name-tests"
+          "$RUNNER_TEMP/settingsshelf-name-tests"
+      - name: Run account placement and name scope regression tests
         run: |
           xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -framework Foundation -ISources Sources/HaogeSettingsShelfGrouping.m Validation/AccountPlacementTests.m -o "$RUNNER_TEMP/settingsshelf-account-tests"
           "$RUNNER_TEMP/settingsshelf-account-tests"
-          xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -framework Foundation -framework CoreGraphics -ISources Validation/CustomizationScopeTests.m -o "$RUNNER_TEMP/settingsshelf-scope-tests"
+          xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -framework Foundation -ISources Validation/CustomizationScopeTests.m -o "$RUNNER_TEMP/settingsshelf-scope-tests"
           "$RUNNER_TEMP/settingsshelf-scope-tests"
       - name: Set package version
         id: version
@@ -83,19 +81,10 @@ jobs:
           python3 Validation/ci_manifest.py packages/SourceManifest.json "$EXPECTED_PACKAGE_VERSION"
       - uses: actions/upload-artifact@v4
         with:
-          name: SettingsShelf-${{ env.THEOS_PACKAGE_SCHEME }}-${{ github.run_number }}
+          name: SettingsShelf-RenameOnly-${{ env.THEOS_PACKAGE_SCHEME }}-${{ github.run_number }}
           path: |
             packages/*.deb
             packages/PackageVerification.json
             packages/SourceManifest.json
           if-no-files-found: error
           retention-days: 14
-      - name: Publish verified package
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.version.outputs.package_version }}
-          name: 插件收纳 v${{ steps.version.outputs.package_version }}
-          files: |
-            packages/*.deb
-            packages/PackageVerification.json
-            packages/SourceManifest.json

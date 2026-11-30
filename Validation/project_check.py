@@ -17,12 +17,15 @@ assert 'haoge_settingsshelf_snapshot' in category and 'dlsym' in category
 assert 'AppBundleID' in (root/'Sources/HaogeSettingsShelfGrouping.m').read_text()
 assert not (root/'Sources/HaogeSettingsShelfConfig.m').exists()
 prefs='\n'.join(p.read_text() for p in (root/'HaogeSettingsShelfPrefs').glob('*.m'))
-for label in ('屏蔽部件与维修记录','屏蔽系统更新提示','自定义名称与图标'):
-    assert label in prefs, label
-for key in ('suppressBatteryServiceWarnings','suppressSoftwareUpdatePrompt'):
-    assert key in prefs, key
+assert '修改插件名称' in prefs and '恢复默认名称' in prefs
+assert '@"entryNames"' in prefs
+production='\n'.join(p.read_text() for folder in ('Sources','Hooks','Headers','HaogeSettingsShelfPrefs') for p in (root/folder).rglob('*') if p.suffix in ('.h','.m','.xm','.mk') or p.name=='Makefile')
+for removed in ('entryIcons','suppressBatteryServiceWarnings','suppressSoftwareUpdatePrompt','installGuards','guardRootRows','customIcon','ImageGrid','ImageCell','UIDocumentPicker','CGImageSource','ImageIO','UniformTypeIdentifiers','invalidateCustomization'):
+    assert removed not in production, ('removed feature remains',removed)
+for removed_file in ('Sources/HaogeSettingsShelfGuards.m','Sources/HaogeSettingsShelfGuards.h','Sources/HaogeSettingsShelfIconGeometry.h'):
+    assert not (root/removed_file).exists(), removed_file
 assert '@"enabled"' not in prefs
-assert 'haoge_settingsshelf_guardRootRows' in runtime
+assert 'return desired;' in runtime
 assert 'haoge_settingsshelf_applyCustomization' in runtime
 assert 'enabled:YES' in runtime
 assert '[live setArray:result]' in runtime
@@ -46,8 +49,9 @@ assert not list((root/'layout').rglob('*.plist'))
 assert not (root/'HaogeSettingsShelfPrefs/HaogeSettingsShelfRootListController.m').exists()
 custom=(root/'Sources/HaogeSettingsShelfCustomization.m').read_text()
 assert '@[@"navigation", @"tweaks", @"apps"]' not in custom
-assert 'haoge_settingsshelf_fitIcon' in custom
-assert 'haoge_settingsshelf_originalIconSize' in custom
+assert 'haoge_settingsshelf_scopedDisplayName' in custom
+assert 'forKey:@"iconImage"' not in custom
+assert 'setName:' in custom and 'forKey:@"label"' in custom
 assert 'if (!apps) haoge_settingsshelf_categoryApply(entry)' in category
 assert 'for (id row in state.haoge_settingsshelf_apps)' not in runtime
 assert 'if ([controller isViewLoaded]) { haoge_settingsshelf_schedule(controller); return rows; }' in runtime
@@ -99,7 +103,8 @@ assert 'haoge_settingsshelf_inventoryRowsDescriptors isEqualToArray:' in runtime
 assert 'haoge_settingsshelf_inventoryController = nil' not in runtime
 assert 'HaogeSettingsShelfInventoryRetainedKey' not in runtime
 workflow=(root/'.github/workflows/build.yml').read_text()
-for regression in ('InventoryTests.m','GroupingTests.m','TopPlacementTests.m','GuardTests.m','AccountPlacementTests.m','CustomizationScopeTests.m'):
+for regression in ('InventoryTests.m','GroupingTests.m','TopPlacementTests.m','NameTests.m','AccountPlacementTests.m','CustomizationScopeTests.m'):
     assert regression in workflow, regression
+assert 'Publish verified package' not in workflow and 'action-gh-release' not in workflow
 subprocess.run(['sh','-n',str(root/'build.sh')],check=True)
 print(json.dumps({'plists':'all valid','package':'com.haoge.settingsshelf','filter':['com.apple.Preferences'],'always_on':True,'legacy_switch_ignored':True,'grouping_model':'present','delayed_insertion_hook':'present','navigation':'between account and connectivity','live_table_updates':'native remove/insert only','initial_array_transform':'before view loaded only','shell_build_script':'syntax-ok','theos_link_or_package_build':False},indent=2))

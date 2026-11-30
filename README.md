@@ -1,4 +1,4 @@
-# SettingsShelf / 插件收纳
+# SettingsShelf / 插件收纳 · 收纳与名称精简版
 
 独立 iOS 设置收纳插件，包标识 `com.haoge.settingsshelf`。仅注入 `com.apple.Preferences`；最低 iOS 15.0，主要待测环境为 iOS 16 / Roothide。**安装后默认生效，没有启用开关；旧版保存的 enabled 值不再读取。**设置首页只保留两个分类入口：
 
@@ -16,31 +16,30 @@
 - 应用软件仍沿用原始首页 PSSpecifier、target、图标及跳转信息。同一个根控制器内合并实际观察到的第三方应用行，系统行只取当前快照；应用列表的部分返回不作为卸载证明。分类页通过主线程通知合并刷新，同 ID 的新对象仍会更新。
 - 仅 Hook 设置根控制器；初始化列表时才修改数组，已加载页面通过 Preferences 原生连续移除／插入 API 更新，不对活表调用 `setSpecifiers:` 或 `reloadData`。
 - 分类导航组固定放在 Apple ID／头像账户组下方、飞行模式／Wi-Fi 网络组上方；完整移动三项导航，兼容系统延迟插入及重复整理。
-- 不提供插件自身的独立设置项；两个分类入口及“越狱插件”内的附加功能保持可用。
-- “越狱插件”分类下直接提供“附加功能”：屏蔽部件与维修记录、屏蔽系统更新提示、自定义名称与图标。两个屏蔽项独立、默认关闭；收纳仍始终启用。
+- 不提供独立状态面板和功能开关；两个收纳入口始终启用。“越狱插件”分类底部只提供“修改插件名称”。
+- 只保留名称编辑及恢复默认名称；范围沿用原工程：越狱插件条目和“越狱插件”分类。应用软件条目及其分类名称不修改。
 - 自定义仅对越狱插件入口和“越狱插件”分类生效；应用软件及其分类不展示自定义项，忽略旧应用映射，不删除用户存储。保留原 identifier、target、深链及 lazy-bundle；使用自家偏好域，不改写第三方 plist。
-- 自定义图标按原图标的 point 尺寸重绘，保留透明度、图片比例及 GIF 帧；无原始图标时使用 30×30 pt。
+- 插件与应用沿用原图标。没有图片选择、导入、预览、解码、缓存、缩放或图标映射读取；两张默认分类 PNG 仍保留。
 - 不包含原 TweaksHub 二进制；新增功能依据静态证据独立实现，不声称逐字节还原原版。
 - 与 TweaksHub、Shuffle 等同类设置重排插件声明冲突。
 
-## 附加功能范围
+## 精简范围与升级
 
-- 维修屏蔽限定设置进程内的维修／电池提示展示；仅对实际存在且 ABI 匹配的私有接口安装钩子。未修改硬件数据，也不改变系统诊断结果。
-- 更新屏蔽针对设置首页的更新提示行及仅包含提示的分组，不禁用 OTA 服务或更新下载。
-- 自定义图标从用户选定文件或目录导入自家目录，支持 PNG/JPG/JPEG/GIF 与倍率后缀；恢复默认会删除显式名称和图标映射，重新显示原始入口名称与图标。
+维修/电池提示屏蔽、系统更新提示屏蔽及其 Hooks 已从源码删除，不是只隐藏开关。图标替换的文件选择器、图像网格、导入/删除文件、GIF 解码、缩放及缓存代码也已删除；两个 target 均不再链接 ImageIO，面板不再链接 UniformTypeIdentifiers。
 
+包标识和偏好域仍为 `com.haoge.settingsshelf`，保留已有 `entryNames`。旧屏蔽开关和图标映射不会被读取；不删除用户历史配置或导入图片。替换旧版后完整退出并重新打开设置，以卸载旧进程中的 Hooks 和旧图标缓存。
 
 ## GitHub 云编译
 
-公共仓库：`hech666/SettingsShelf`。工作流在推送 main 或手动触发时执行：
+本分支仅允许手动触发，默认 RootHide / 单 arm64e，不修改 main，也不自动发布 Release。
 
-1. 校验名称、plist、两个 PNG 的 60×60 尺寸、源码引用、原版库存生成 ABI 与同所有者失败回退；执行 Foundation 库存测试（含冷启动、重复打开、过滤、损坏 plist、生成失败、弱控制器销毁），保留全部分组、顶部插入、附加功能及自定义范围回归。
-2. 使用 macOS 15、Xcode、Theos 与 iPhoneOS 16.5 SDK 构建；默认 scheme 为 Roothide。
-3. 包版本使用 `5.2.0-${{ github.run_number }}`。
-4. 主插件和 PreferenceBundle 均仅编译 **arm64e 单架构**；验包拒绝 arm64 和 FAT 通用二进制，并验证签名代码页、过滤器与包内图标，生成源文件哈希清单。
-5. 验证成功后上传 Artifact 并发布 Release。
+1. 运行源码正/反向检查：收纳和重命名必须存在，已删除能力不得回到生产源码或成包。
+2. 保留分组、库存、冷启动、所有者失败回退、顶部和账户放置回归；增加直接编译生产名称模块的 Foundation 测试（覆盖名称修改/恢复、应用排除、目标/标识/原图标不变）。
+3. 使用 macOS 15、Xcode、Theos 和目录名 iPhoneOS16.5.sdk 的 SDK 构建。SDK 实际版本以其 metadata 为准。
+4. 版本为 `5.2.0-${{ github.run_number }}`；检查两个 thin 现代 arm64e Mach-O、代码签名页、偏好键、默认图标与 Preferences-only 过滤器。
+5. 上传 deb、PackageVerification.json 和 SourceManifest.json 作为 Artifact，不创建 Release。
 
-安装包、PackageVerification.json 和 SourceManifest.json 随云构建上传。实际是否构建成功以对应 run 结果为准；编译/验签通过不代表已真机测试。
+云构建和静态验包通过不等于真机功能验证。
 
 ## 本地 Theos 构建
 
@@ -50,11 +49,11 @@ sh build.sh roothide
 sh build.sh rootless
 ```
 
-工程 SDK 固定 16.5、架构仅 arm64e（适配 iPhone 14 Pro Max 等 arm64e 系统设置进程）。移除 arm64 仅减少体积，不改变功能；旧 arm64 设备不再适用。RootHide 使用官方 `jbroot()` API；不扫描随机根作为配置写入路径。
+工程 SDK 固定 16.5、架构仅 arm64e（适配 iPhone 14 Pro Max 等 arm64e 系统设置进程）。旧 arm64 设备不适用。RootHide 使用官方 `jbroot()` API；不扫描随机根作为配置写入路径。
 
 ## 验证说明
 
-`Validation/project_check.py` 是纯标准库静态检查；`Validation/verify_package.py` 检查真实 deb 的架构、CodeDirectory 哈希和图标。历史的 `Validation/Verification.json` 只描述早期本机对象编译，不能当本次云构建结果。尚未安装/注入或执行真机功能测试。
+`Validation/project_check.py` 是纯标准库静态检查；`Validation/verify_package.py` 检查真实 deb 的架构、CodeDirectory 哈希和图标。早期验证记录已移除，实际交付以本次云构建与验包报告为准。尚未安装/注入或执行真机功能测试。
 
 ## 主要源码
 
@@ -62,5 +61,5 @@ sh build.sh rootless
 - `Sources/HaogeSettingsShelfRuntime.m`：动态 Hook、保留真实数组、兼容延迟插入、分类导航和前台刷新。
 - `Sources/HaogeSettingsShelfGrouping.m`：可独立测试的分桶、重复刷新与原对象保留逻辑。
 - `HaogeSettingsShelfPrefs/HaogeSettingsShelfCategoryListController.m`：两个原生设置分类页。
-- `HaogeSettingsShelfPrefs/HaogeSettingsShelfCustomizationController.m`：仅越狱插件的名称／图标编辑与文件导入。
+- `HaogeSettingsShelfPrefs/HaogeSettingsShelfCustomizationController.m`：仅插件名称编辑与恢复默认名称。
 - `Sources/HaogeSettingsShelfPaths.h`：官方 scheme 资源路径。

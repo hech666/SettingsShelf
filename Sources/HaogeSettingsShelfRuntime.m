@@ -3,7 +3,6 @@
 #import "HaogeSettingsShelfSnapshot.h"
 #import "HaogeSettingsShelfInventory.h"
 #import "HaogeSettingsShelfPaths.h"
-#import "HaogeSettingsShelfGuards.h"
 #import "HaogeSettingsShelfCustomization.h"
 #import <CoreFoundation/CoreFoundation.h>
 #import <UIKit/UIKit.h>
@@ -214,7 +213,7 @@ static NSArray *haoge_settingsshelf_prepareRows(PSListController *root, NSArray 
     HaogeSettingsShelfGroupingState *state = haoge_settingsshelf_state(root);
     NSArray *desired = [state haoge_settingsshelf_transform:current enabled:YES navigation:navigation];
     for (id row in state.haoge_settingsshelf_tweaks) haoge_settingsshelf_applyCustomization(row);
-    return haoge_settingsshelf_guardRootRows(desired);
+    return desired;
 }
 // Match TweaksHub's deferred root insertion flow: let the system transaction
 // finish, then remove each moved contiguous run through PSListController APIs.
@@ -376,11 +375,8 @@ static void haoge_settingsshelf_preferencesChanged(CFNotificationCenterRef cente
         haoge_settingsshelf_refreshPending = YES;
         dispatch_async(dispatch_get_main_queue(), ^{
             haoge_settingsshelf_refreshPending = NO;
-            haoge_settingsshelf_invalidateCustomization();
-            haoge_settingsshelf_installGuards();
             PSListController *root = haoge_settingsshelf_root;
-            // Rebuild from the system source so disabling a guard restores
-            // its rows as well; never write into a live specifier array.
+            // Reload original rows so renamed entries refresh through native APIs.
             if (root && !haoge_settingsshelf_busy) [root reloadSpecifiers];
             haoge_settingsshelf_schedule(root);
         });
@@ -394,17 +390,16 @@ void haoge_settingsshelf_start(void) {
             haoge_settingsshelf_preferencesChanged, CFSTR("com.haoge.settingsshelf.preferences-changed"),
             NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         [[NSNotificationCenter defaultCenter] addObserverForName:NSBundleDidLoadNotification object:nil queue:NSOperationQueue.mainQueue
-            usingBlock:^(__unused NSNotification *note) { haoge_settingsshelf_installRootHooks(); haoge_settingsshelf_installGuards(); }];
+            usingBlock:^(__unused NSNotification *note) { haoge_settingsshelf_installRootHooks(); }];
         [[NSNotificationCenter defaultCenter] addObserverForName:@"com.haoge.settingsshelf.regroup" object:nil queue:NSOperationQueue.mainQueue
             usingBlock:^(__unused NSNotification *note) { haoge_settingsshelf_schedule(haoge_settingsshelf_root); }];
         [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue
             usingBlock:^(__unused NSNotification *note) {
-                haoge_settingsshelf_invalidateCustomization();
-                haoge_settingsshelf_installRootHooks(); haoge_settingsshelf_installGuards();
+                haoge_settingsshelf_installRootHooks();
                 haoge_settingsshelf_schedule(haoge_settingsshelf_root);
             }];
         for (NSUInteger i = 0; i < 16; ++i) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(i * 0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ haoge_settingsshelf_installRootHooks(); });
-        haoge_settingsshelf_installRootHooks(); haoge_settingsshelf_installGuards();
+        haoge_settingsshelf_installRootHooks();
         NSLog(@"[SettingsShelf] root-list flow active; navigation between account and connectivity");
     });
 }

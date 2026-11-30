@@ -7,15 +7,6 @@
 #define HAOGE_SETTINGSSHELF_REGROUP_NOTIFICATION @"com.haoge.settingsshelf.regroup"
 #define HAOGE_SETTINGSSHELF_PREFERENCES_CHANGED_NOTIFICATION @"com.haoge.settingsshelf.preferences-changed"
 
-static inline BOOL haoge_settingsshelf_preferenceBool(NSString *key) {
-    if (![key isKindOfClass:NSString.class] || key.length == 0) return NO;
-    CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)key,
-                                                         HAOGE_SETTINGSSHELF_PREFERENCES_DOMAIN);
-    BOOL result = value ? [(__bridge id)value respondsToSelector:@selector(boolValue)] && [(__bridge id)value boolValue] : NO;
-    if (value) CFRelease(value);
-    return result;
-}
-
 static inline id haoge_settingsshelf_preferenceValue(NSString *key) {
     if (![key isKindOfClass:NSString.class] || key.length == 0) return nil;
     CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)key,

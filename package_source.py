@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import hashlib,zipfile,json
-root=Path('/var/minis/workspace/SettingsShelf')
-out=Path('/var/minis/attachments/SettingsShelf_Source_AlwaysOn_GroupingFix.zip')
+import argparse,hashlib,zipfile,json
+parser=argparse.ArgumentParser()
+parser.add_argument('output',type=Path)
+args=parser.parse_args()
+root=Path(__file__).resolve().parent
+out=args.output.resolve()
+out.parent.mkdir(parents=True,exist_ok=True)
+assert not out.is_relative_to(root), 'Write the source archive outside the source tree'
 exclude={'packages','.git','.theos','.theos-ci','.build_stub','__pycache__','objects','native-arm64e'}
 def include(p):
  rel=p.relative_to(root)

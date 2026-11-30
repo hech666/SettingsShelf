@@ -12,13 +12,6 @@ static void haoge_settingsshelf_categoryApply(id specifier) {
     void (*function)(id) = (void (*)(id))dlsym(RTLD_DEFAULT, "haoge_settingsshelf_applyCustomization");
     if (function) function(specifier);
 }
-static void haoge_settingsshelf_categoryNotify(void) {
-    [[NSNotificationCenter defaultCenter] postNotificationName:HAOGE_SETTINGSSHELF_PREFERENCES_CHANGED_NOTIFICATION object:nil];
-    [[NSNotificationCenter defaultCenter] postNotificationName:HAOGE_SETTINGSSHELF_REGROUP_NOTIFICATION object:nil];
-    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-        (__bridge CFStringRef)HAOGE_SETTINGSSHELF_PREFERENCES_CHANGED_NOTIFICATION, NULL, NULL, true);
-}
-
 @implementation HaogeSettingsShelfCategoryListController {
     NSArray *_haoge_settingsshelf_renderedItems;
     BOOL _haoge_settingsshelf_visible;
@@ -40,29 +33,6 @@ static void haoge_settingsshelf_categoryNotify(void) {
     // Plugin inventory is generated independently from partial root observations.
     return [rows isKindOfClass:NSArray.class] ? rows : @[];
 }
-- (void)haoge_settingsshelf_setSwitch:(id)value specifier:(PSSpecifier *)specifier {
-    NSString *key = [specifier propertyForKey:@"HaogeSettingsShelfPreferenceKey"];
-    BOOL requested = [value respondsToSelector:@selector(boolValue)] ? [value boolValue] : NO;
-    if (!haoge_settingsshelf_setPreferenceValue(key, @(requested))) {
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"保存失败" message:@"设置未能同步到偏好存储。请重试。" preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:alert animated:YES completion:nil];
-        [self reloadSpecifiers];
-        return;
-    }
-    haoge_settingsshelf_categoryNotify();
-}
-- (id)haoge_settingsshelf_getSwitch:(PSSpecifier *)specifier {
-    NSString *key = [specifier propertyForKey:@"HaogeSettingsShelfPreferenceKey"];
-    return @(haoge_settingsshelf_preferenceBool(key));
-}
-- (PSSpecifier *)haoge_settingsshelf_switch:(NSString *)title key:(NSString *)key {
-    PSSpecifier *row = [PSSpecifier preferenceSpecifierNamed:title target:self
-        set:@selector(haoge_settingsshelf_setSwitch:specifier:) get:@selector(haoge_settingsshelf_getSwitch:)
-        detail:nil cell:PSSwitchCell edit:nil];
-    [row setProperty:key forKey:@"HaogeSettingsShelfPreferenceKey"];
-    return row;
-}
 - (NSMutableArray *)specifiers {
     if (!_specifiers) {
         NSString *category = [self haoge_settingsshelf_categoryKey];
@@ -83,10 +53,8 @@ static void haoge_settingsshelf_categoryNotify(void) {
             [rows addObject:empty];
         }
         if (!apps) {
-            [rows addObject:[PSSpecifier groupSpecifierWithName:@"附加功能"]];
-            [rows addObject:[self haoge_settingsshelf_switch:@"屏蔽部件与维修记录" key:@"suppressBatteryServiceWarnings"]];
-            [rows addObject:[self haoge_settingsshelf_switch:@"屏蔽系统更新提示" key:@"suppressSoftwareUpdatePrompt"]];
-            PSSpecifier *customization = [PSSpecifier preferenceSpecifierNamed:@"自定义名称与图标"
+            [rows addObject:[PSSpecifier groupSpecifierWithName:@"名称设置"]];
+            PSSpecifier *customization = [PSSpecifier preferenceSpecifierNamed:@"修改插件名称"
                 target:nil set:nil get:nil detail:NSClassFromString(@"HaogeSettingsShelfCustomizationListController")
                 cell:PSLinkCell edit:nil];
             [rows addObject:customization];

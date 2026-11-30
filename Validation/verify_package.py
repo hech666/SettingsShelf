@@ -71,8 +71,13 @@ def main():
         assert b'HaogeSettingsShelfRootListController' not in prefs_bytes, 'standalone status page remains'
         assert not list(base.rglob('HaogeSettingsShelfPrefs.plist')), 'standalone PreferenceLoader entry remains'
         assert plistlib.loads((resources/'Info.plist').read_bytes())['CFBundleName']=='插件收纳'
-        for key in (b'suppressBatteryServiceWarnings',b'suppressSoftwareUpdatePrompt',b'entryNames',b'entryIcons'):
-            assert key in main_bytes and key in prefs_bytes, ('missing functional preference',key)
+        assert b'entryNames' in main_bytes and b'entryNames' in prefs_bytes, 'rename preference missing'
+        removed_features=(b'entryIcons',b'suppressBatteryServiceWarnings',b'suppressSoftwareUpdatePrompt',
+            b'haoge_settingsshelf_installGuards',b'haoge_settingsshelf_guardRootRows',
+            b'haoge_settingsshelf_customIcon',b'HaogeSettingsShelfImageGridController',
+            b'HaogeSettingsShelfImageCell',b'UIDocumentPicker',b'CGImageSource',b'ImageIO',b'UniformTypeIdentifiers')
+        for feature in removed_features:
+            assert feature not in main_bytes and feature not in prefs_bytes, ('removed feature in binary',feature)
         assert b'HaogeSettingsShelfCustomization' in prefs_bytes, 'customization UI missing'
         assert not (resources/'HaogeSettingsShelfRoot.plist').exists(), 'legacy switch plist included'
         for name in ('HaogeSettingsShelfApps@2x.png','HaogeSettingsShelfTweaks@2x.png'):
@@ -84,7 +89,9 @@ def main():
         report={'package':deb.name,'version':version,'sha256':hashlib.sha256(deb.read_bytes()).hexdigest(),
                 'bytes':deb.stat().st_size,'main':verify_macho(mains[0]),'prefs':verify_macho(prefs[0]),
                 'icons':icons,'filter':filtr,'inventory':'PreferenceLoader + native SpecifiersFromPlist',
-                'inventory_owner_fallback':'same live controller only','device_tested':False}
+                'inventory_owner_fallback':'same live controller only','variant':'shelf-rename-only',
+                'features':['tweak grouping','app grouping','tweak names'],
+                'removed_features_absent':True,'device_tested':False}
         target.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
         print(json.dumps(report,ensure_ascii=False,indent=2))
 if __name__=='__main__':main()
