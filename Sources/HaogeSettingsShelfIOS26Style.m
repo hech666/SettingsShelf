@@ -81,14 +81,16 @@ static CGSize haoge_settingsshelf_ios26CellSize(UIView *cell, CGSize size) {
             haoge_settingsshelf_ios26ExemptCell(cell), haoge_settingsshelf_ios26Accessibility(cell));
     return size;
 }
-static BOOL haoge_settingsshelf_ios26BackgroundContent(UIView *view) {
-    return [view isKindOfClass:UIControl.class] || [view isKindOfClass:UIImageView.class] ||
+static BOOL haoge_settingsshelf_ios26BackgroundContent(UIView *view, CGFloat minimumBackgroundWidth) {
+    BOOL smallImageContent = [view isKindOfClass:UIImageView.class] &&
+        CGRectGetWidth(view.bounds) < minimumBackgroundWidth;
+    return smallImageContent || [view isKindOfClass:UIControl.class] ||
         [view isKindOfClass:UILabel.class] || [view isKindOfClass:UITextView.class];
 }
-static void haoge_settingsshelf_ios26RoundBackground(UIView *view, NSUInteger depth) {
-    if (!view || depth > 8 || haoge_settingsshelf_ios26BackgroundContent(view)) return;
-    // UIKit may keep the real rounded clipping view inside a background wrapper.
-    // Preserve its maskedCorners and clipping: top/bottom rows stay joined.
+static void haoge_settingsshelf_ios26RoundBackground(UIView *view, NSUInteger depth, CGFloat minimumBackgroundWidth) {
+    if (!view || depth > 8 || haoge_settingsshelf_ios26BackgroundContent(view, minimumBackgroundWidth)) return;
+    // Large image-backed UIKit background views are valid card layers; small icon images are excluded.
+    // Preserve the system's corner mask so middle rows remain square.
     CALayer *layer = view.layer;
     CGFloat radius = haoge_settingsshelf_ios26Corner(layer.cornerRadius, CGRectGetHeight(view.bounds));
     if (radius != layer.cornerRadius) {
@@ -104,15 +106,20 @@ static void haoge_settingsshelf_ios26RoundBackground(UIView *view, NSUInteger de
         }
     }
     for (UIView *child in view.subviews)
-        haoge_settingsshelf_ios26RoundBackground(child, depth + 1);
+        haoge_settingsshelf_ios26RoundBackground(child, depth + 1, minimumBackgroundWidth);
 }
 static void haoge_settingsshelf_ios26FindBackground(UITableViewCell *cell, UIView *view, NSUInteger depth) {
+    CGFloat minimumBackgroundWidth = CGRectGetWidth(cell.bounds) * 0.8;
     if (!view || depth > 8 || view == cell.contentView ||
-        haoge_settingsshelf_ios26BackgroundContent(view)) return;
+        haoge_settingsshelf_ios26BackgroundContent(view, minimumBackgroundWidth)) return;
     BOOL namedBackground = [NSStringFromClass(view.class) containsString:@"Background"] &&
-        CGRectGetWidth(view.bounds) >= CGRectGetWidth(cell.bounds) * 0.8;
-    if (view == cell.backgroundView || view == cell.selectedBackgroundView || namedBackground) {
-        haoge_settingsshelf_ios26RoundBackground(view, 0);
+        CGRectGetWidth(view.bounds) >= minimumBackgroundWidth;
+    CGFloat existingRadius = view.layer.cornerRadius;
+    BOOL wideRoundedImage = [view isKindOfClass:UIImageView.class] &&
+        CGRectGetWidth(view.bounds) >= minimumBackgroundWidth &&
+        (fabs(existingRadius - 10.0) <= 0.25 || fabs(existingRadius - 27.0) <= 0.25);
+    if (view == cell.backgroundView || view == cell.selectedBackgroundView || namedBackground || wideRoundedImage) {
+        haoge_settingsshelf_ios26RoundBackground(view, 0, minimumBackgroundWidth);
         return;
     }
     for (UIView *child in view.subviews)
@@ -126,8 +133,9 @@ static void haoge_settingsshelf_ios26Cell(UITableViewCell *cell) {
     cell.preservesSuperviewLayoutMargins = NO;
     if (haoge_settingsshelf_ios26ExemptCell(cell)) return;
     // Only row backgrounds: do not restyle icons, text, accessory views or controls.
-    haoge_settingsshelf_ios26RoundBackground(cell.backgroundView, 0);
-    haoge_settingsshelf_ios26RoundBackground(cell.selectedBackgroundView, 0);
+    CGFloat minimumBackgroundWidth = CGRectGetWidth(cell.bounds) * 0.8;
+    haoge_settingsshelf_ios26RoundBackground(cell.backgroundView, 0, minimumBackgroundWidth);
+    haoge_settingsshelf_ios26RoundBackground(cell.selectedBackgroundView, 0, minimumBackgroundWidth);
     for (UIView *child in cell.subviews)
         haoge_settingsshelf_ios26FindBackground(cell, child, 0);
 }
