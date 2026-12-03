@@ -106,5 +106,29 @@ workflow=(root/'.github/workflows/build.yml').read_text()
 for regression in ('InventoryTests.m','GroupingTests.m','TopPlacementTests.m','NameTests.m','AccountPlacementTests.m','CustomizationScopeTests.m'):
     assert regression in workflow, regression
 assert 'Publish verified package' not in workflow and 'action-gh-release' not in workflow
+# Style-only candidate: no renderer target and no replacement of native controls.
+style=(root/'Sources/HaogeSettingsShelfIOS26Style.m').read_text()
+style_header=(root/'Sources/HaogeSettingsShelfIOS26Style.h').read_text()
+assert 'haoge_settingsshelf_startIOS26Style();' in (root/'Hooks/HaogeSettingsShelfMain.xm').read_text()
+assert '@"ios26SettingsStyleEnabled"' in style_header
+assert 'haoge_settingsshelf_setPreferenceValue(HAOGE_SETTINGSSHELF_IOS26_STYLE_KEY' in category
+assert '[style setProperty:@NO forKey:@"default"]' in category
+assert style.count('haoge_settingsshelf_preferenceValue(')==1
+assert 'if (!haoge_settingsshelf_ios26Active) return;' in style
+assert 'com.apple.Preferences' in style
+measurement=style.split('static BOOL haoge_settingsshelf_ios26MeasurementCell(',1)[1].split('\n}',1)[0]
+assert '.window' not in measurement
+assert 'cell.target' in measurement and 'specifier.target' in measurement
+assert 'haoge_settingsshelf_ios26SettingsResponder(view)' in measurement
+assert 'if (haoge_settingsshelf_ios26MeasurementCell(cell))' in style
+assert 'return haoge_settingsshelf_ios26Active && view.window &&' in style
+for forbidden in ('CAFilter','CABackdrop','Metal','backboardd','addTarget:','setTarget:','setAction:'):
+    assert forbidden not in style, ('renderer or action replacement in style module',forbidden)
+assert 'QuartzCore' in (root/'Makefile').read_text()
+assert 'IOS26StylePolicyTests.c' in workflow
+for filename in ('LICENSE','NOTICE.md'):
+    source=root/'ThirdParty/Liquidass'/filename
+    installed=root/'layout/usr/share/doc/com.haoge.settingsshelf'/('liquidass-'+filename)
+    assert source.is_file() and installed.read_bytes()==source.read_bytes(), filename
 subprocess.run(['sh','-n',str(root/'build.sh')],check=True)
 print(json.dumps({'plists':'all valid','package':'com.haoge.settingsshelf','filter':['com.apple.Preferences'],'always_on':True,'legacy_switch_ignored':True,'grouping_model':'present','delayed_insertion_hook':'present','navigation':'between account and connectivity','live_table_updates':'native remove/insert only','initial_array_transform':'before view loaded only','shell_build_script':'syntax-ok','theos_link_or_package_build':False},indent=2))

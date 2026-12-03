@@ -26,6 +26,8 @@ jobs:
         run: |
           python3 Validation/project_check.py
           python3 Validation/ArchitectureTests.py
+          xcrun clang -std=c11 -Wall -Wextra -Werror -ISources Validation/IOS26StylePolicyTests.c -lm -o "$RUNNER_TEMP/settingsshelf-style-policy-tests"
+          "$RUNNER_TEMP/settingsshelf-style-policy-tests"
       - name: Run grouping model regression tests
         run: |
           xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -framework Foundation -ISources Sources/HaogeSettingsShelfGrouping.m Validation/GroupingTests.m -o "$RUNNER_TEMP/settingsshelf-grouping-tests"

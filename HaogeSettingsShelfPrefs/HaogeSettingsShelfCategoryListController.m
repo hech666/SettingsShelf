@@ -1,6 +1,7 @@
 #import "HaogeSettingsShelfCategoryListController.h"
 #import "../Sources/HaogeSettingsShelfPreferences.h"
 #import "../Sources/HaogeSettingsShelfSnapshot.h"
+#import "../Sources/HaogeSettingsShelfIOS26Style.h"
 #import <CoreFoundation/CoreFoundation.h>
 #import <dlfcn.h>
 
@@ -33,6 +34,28 @@ static void haoge_settingsshelf_categoryApply(id specifier) {
     // Plugin inventory is generated independently from partial root observations.
     return [rows isKindOfClass:NSArray.class] ? rows : @[];
 }
+- (id)haoge_settingsshelf_getIOS26Style:(__unused PSSpecifier *)specifier {
+    id value = haoge_settingsshelf_preferenceValue(HAOGE_SETTINGSSHELF_IOS26_STYLE_KEY);
+    return @([value isKindOfClass:NSNumber.class] && [value boolValue]);
+}
+- (void)haoge_settingsshelf_setIOS26Style:(id)value specifier:(PSSpecifier *)specifier {
+    BOOL enabled = [value isKindOfClass:NSNumber.class] && [value boolValue];
+    BOOL old = [[self haoge_settingsshelf_getIOS26Style:specifier] boolValue];
+    if (old == enabled) return;
+    if (!haoge_settingsshelf_setPreferenceValue(HAOGE_SETTINGSSHELF_IOS26_STYLE_KEY, @(enabled))) {
+        [self reloadSpecifier:specifier];
+        UIAlertController *error = [UIAlertController alertControllerWithTitle:@"保存失败"
+            message:@"样式开关未能保存，请重试。" preferredStyle:UIAlertControllerStyleAlert];
+        [error addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:error animated:YES completion:nil];
+        return;
+    }
+    UIAlertController *notice = [UIAlertController alertControllerWithTitle:@"已保存"
+        message:@"请从后台彻底退出“设置”后重新打开，新的样式开关才会生效。无需注销，也不会重启系统进程。"
+        preferredStyle:UIAlertControllerStyleAlert];
+    [notice addAction:[UIAlertAction actionWithTitle:@"知道了" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:notice animated:YES completion:nil];
+}
 - (NSMutableArray *)specifiers {
     if (!_specifiers) {
         NSString *category = [self haoge_settingsshelf_categoryKey];
@@ -58,6 +81,15 @@ static void haoge_settingsshelf_categoryApply(id specifier) {
                 target:nil set:nil get:nil detail:NSClassFromString(@"HaogeSettingsShelfCustomizationListController")
                 cell:PSLinkCell edit:nil];
             [rows addObject:customization];
+            PSSpecifier *appearance = [PSSpecifier groupSpecifierWithName:@"设置外观"];
+            [appearance setProperty:@"只修改设置 App 的布局、圆角与搜索栏样式，不包含玻璃效果。默认关闭；更改后需彻底退出设置再打开。" forKey:@"footerText"];
+            [rows addObject:appearance];
+            PSSpecifier *style = [PSSpecifier preferenceSpecifierNamed:@"iOS 26 设置"
+                target:self set:@selector(haoge_settingsshelf_setIOS26Style:specifier:)
+                get:@selector(haoge_settingsshelf_getIOS26Style:) detail:nil cell:PSSwitchCell edit:nil];
+            [style setProperty:HAOGE_SETTINGSSHELF_IOS26_STYLE_KEY forKey:@"key"];
+            [style setProperty:@NO forKey:@"default"];
+            [rows addObject:style];
         }
         _specifiers = rows;
     }

@@ -72,6 +72,16 @@ def main():
         assert not list(base.rglob('HaogeSettingsShelfPrefs.plist')), 'standalone PreferenceLoader entry remains'
         assert plistlib.loads((resources/'Info.plist').read_bytes())['CFBundleName']=='插件收纳'
         assert b'entryNames' in main_bytes and b'entryNames' in prefs_bytes, 'rename preference missing'
+        assert b'ios26SettingsStyleEnabled' in main_bytes and b'ios26SettingsStyleEnabled' in prefs_bytes, 'style preference missing'
+        assert b'haoge_settingsshelf_startIOS26Style' in main_bytes, 'style entry point missing'
+        assert b'HaogeSettingsShelfIOS26FadeView' in main_bytes, 'style implementation missing'
+        assert list(mains[0].parent.glob('*.dylib'))==mains, 'unexpected extra injection target'
+        for forbidden in (b'CAFilter',b'CABackdrop',b'/Metal.framework/',b'LiquidAssBackboardd'):
+            assert forbidden not in main_bytes, ('unexpected renderer in style-only package',forbidden)
+        for filename in ('LICENSE','NOTICE.md'):
+            installed=list(base.rglob('liquidass-'+filename))
+            assert len(installed)==1, ('missing or duplicate attribution',filename)
+            assert installed[0].read_bytes()==(ROOT/'ThirdParty/Liquidass'/filename).read_bytes()
         removed_features=(b'entryIcons',b'suppressBatteryServiceWarnings',b'suppressSoftwareUpdatePrompt',
             b'haoge_settingsshelf_installGuards',b'haoge_settingsshelf_guardRootRows',
             b'haoge_settingsshelf_customIcon',b'HaogeSettingsShelfImageGridController',
@@ -89,8 +99,9 @@ def main():
         report={'package':deb.name,'version':version,'sha256':hashlib.sha256(deb.read_bytes()).hexdigest(),
                 'bytes':deb.stat().st_size,'main':verify_macho(mains[0]),'prefs':verify_macho(prefs[0]),
                 'icons':icons,'filter':filtr,'inventory':'PreferenceLoader + native SpecifiersFromPlist',
-                'inventory_owner_fallback':'same live controller only','variant':'shelf-rename-only',
-                'features':['tweak grouping','app grouping','tweak names'],
+                'inventory_owner_fallback':'same live controller only','variant':'shelf-rename-ios26-style-only',
+                'features':['tweak grouping','app grouping','tweak names','optional Settings style'],
+                'style_default_enabled':False,'renderer_backend':False,
                 'removed_features_absent':True,'device_tested':False}
         target.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
         print(json.dumps(report,ensure_ascii=False,indent=2))

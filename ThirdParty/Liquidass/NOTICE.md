@@ -1,0 +1,16 @@
+# Liquid (Gl)ass attribution — style-only adaptation
+
+Upstream project: Liquid (Gl)ass, by the winaviation-tweaks/liquidass contributors.
+Repository: https://github.com/winaviation-tweaks/liquidass
+Reference release: 0.1.1-2b
+Fixed reference commit: 0a73db01548cc52b2028878dc37dc242f091042c
+Reference source: Hooks/Controls.x
+License: Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0).
+License link: https://creativecommons.org/licenses/by-nc/4.0/
+The upstream LICENSE is reproduced alongside this notice.
+
+SettingsShelf adapts the settings-row geometry, rounded backgrounds, content gradient, native back-button decoration, split-sidebar layout and search-field styling. It uses SettingsShelf-specific symbols and configuration. The default is OFF; changing it takes effect after quitting and reopening Settings. The adaptation preserves native controls, actions and identifiers, avoids reducing measured rows above 52 pt, exempts slider/segment cells and accessibility text sizes from row-height changes, and uses controller ownership for offscreen cell measurement.
+
+This is a modified, noncommercial style-only adaptation, not a copy of all upstream SettingsControls features and not the Apple iOS 26 Settings implementation. No Liquid (Gl)ass endorsement is implied. The adaptation does not include its backboardd target, Metal shader, custom CAFilter registration, private backdrop renderer or liquid slider/switch controls. It does not require or initialize the original Liquid (Gl)ass backend.
+
+This notice and the upstream license are also staged under usr/share/doc/com.haoge.settingsshelf in the package layout. The upstream Remove Widget Background module (and its separately attributed MIT code) is not included.
