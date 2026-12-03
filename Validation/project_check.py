@@ -124,6 +124,12 @@ assert 'if (haoge_settingsshelf_ios26MeasurementCell(cell))' in style
 assert 'return haoge_settingsshelf_ios26Active && view.window &&' in style
 for forbidden in ('CAFilter','CABackdrop','Metal','backboardd','addTarget:','setTarget:','setAction:'):
     assert forbidden not in style, ('renderer or action replacement in style module',forbidden)
+for removed_navigation in ('haoge_settingsshelf_ios26Navigation', 'haoge_settingsshelf_ios26HasBackMask', '@"UINavigationBar"', '_UIButtonBarButton'):
+    assert removed_navigation not in style, ('back-button decoration remains', removed_navigation)
+background=style.split('static void haoge_settingsshelf_ios26RoundBackground(',1)[1].split('static void haoge_settingsshelf_ios26Cell(',1)[0]
+assert 'haoge_settingsshelf_ios26RoundBackground(child, depth + 1)' in background
+assert 'view == cell.contentView' in background
+assert 'maskedCorners =' not in background and 'masksToBounds =' not in background
 assert 'QuartzCore' in (root/'Makefile').read_text()
 assert 'IOS26StylePolicyTests.c' in workflow
 for filename in ('LICENSE','NOTICE.md'):

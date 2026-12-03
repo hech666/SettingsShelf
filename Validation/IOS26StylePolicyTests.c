@@ -12,7 +12,11 @@ int main(void) {
     assert(haoge_settingsshelf_ios26RowHeight(44, false, true) == 44);
     assert(haoge_settingsshelf_ios26RowHeight(43.99, false, false) == 43.99);
     assert(isnan(haoge_settingsshelf_ios26RowHeight(NAN, false, false)));
-    assert(haoge_settingsshelf_ios26Corner(10, 52) == 27);
+    assert(haoge_settingsshelf_ios26Corner(10, 52) == 32);
+    assert(haoge_settingsshelf_ios26Corner(27, 52) == 32);
+    assert(haoge_settingsshelf_ios26Corner(32, 52) == 32);
+    assert(haoge_settingsshelf_ios26Corner(0, 52) == 0);
+    assert(isnan(haoge_settingsshelf_ios26Corner(NAN, 52)));
     assert(haoge_settingsshelf_ios26Corner(4, 52) == 4);
     assert(haoge_settingsshelf_ios26Corner(10, 0) == 10);
     assert(haoge_settingsshelf_ios26CanInset(340, 800, 12));
@@ -24,6 +28,6 @@ int main(void) {
     assert(haoge_settingsshelf_ios26Scale(300, 0.9635) == 289);
     assert(haoge_settingsshelf_ios26Scale(0, 1.25) == 0);
     assert(haoge_settingsshelf_ios26Scale(40, NAN) == 40);
-    puts("SettingsShelf style policy: 22 checks passed");
+    puts("SettingsShelf style policy: 26 checks passed");
     return 0;
 }

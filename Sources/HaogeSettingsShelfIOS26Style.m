@@ -81,13 +81,42 @@ static CGSize haoge_settingsshelf_ios26CellSize(UIView *cell, CGSize size) {
             haoge_settingsshelf_ios26ExemptCell(cell), haoge_settingsshelf_ios26Accessibility(cell));
     return size;
 }
-static void haoge_settingsshelf_ios26RoundBackground(UIView *view) {
-    if (!view || CGRectIsEmpty(view.bounds)) return;
-    CGFloat radius = haoge_settingsshelf_ios26Corner(view.layer.cornerRadius, CGRectGetHeight(view.bounds));
-    if (radius != view.layer.cornerRadius) {
-        view.layer.cornerRadius = radius;
-        view.layer.cornerCurve = kCACornerCurveContinuous;
+static BOOL haoge_settingsshelf_ios26BackgroundContent(UIView *view) {
+    return [view isKindOfClass:UIControl.class] || [view isKindOfClass:UIImageView.class] ||
+        [view isKindOfClass:UILabel.class] || [view isKindOfClass:UITextView.class];
+}
+static void haoge_settingsshelf_ios26RoundBackground(UIView *view, NSUInteger depth) {
+    if (!view || depth > 8 || haoge_settingsshelf_ios26BackgroundContent(view)) return;
+    // UIKit may keep the real rounded clipping view inside a background wrapper.
+    // Preserve its maskedCorners and clipping: top/bottom rows stay joined.
+    CALayer *layer = view.layer;
+    CGFloat radius = haoge_settingsshelf_ios26Corner(layer.cornerRadius, CGRectGetHeight(view.bounds));
+    if (radius != layer.cornerRadius) {
+        layer.cornerRadius = radius;
+        layer.cornerCurve = kCACornerCurveContinuous;
     }
+    CALayer *mask = layer.mask;
+    if (mask) {
+        CGFloat maskRadius = haoge_settingsshelf_ios26Corner(mask.cornerRadius, CGRectGetHeight(mask.bounds));
+        if (maskRadius != mask.cornerRadius) {
+            mask.cornerRadius = maskRadius;
+            mask.cornerCurve = kCACornerCurveContinuous;
+        }
+    }
+    for (UIView *child in view.subviews)
+        haoge_settingsshelf_ios26RoundBackground(child, depth + 1);
+}
+static void haoge_settingsshelf_ios26FindBackground(UITableViewCell *cell, UIView *view, NSUInteger depth) {
+    if (!view || depth > 8 || view == cell.contentView ||
+        haoge_settingsshelf_ios26BackgroundContent(view)) return;
+    BOOL namedBackground = [NSStringFromClass(view.class) containsString:@"Background"] &&
+        CGRectGetWidth(view.bounds) >= CGRectGetWidth(cell.bounds) * 0.8;
+    if (view == cell.backgroundView || view == cell.selectedBackgroundView || namedBackground) {
+        haoge_settingsshelf_ios26RoundBackground(view, 0);
+        return;
+    }
+    for (UIView *child in view.subviews)
+        haoge_settingsshelf_ios26FindBackground(cell, child, depth + 1);
 }
 static void haoge_settingsshelf_ios26Cell(UITableViewCell *cell) {
     if (!haoge_settingsshelf_ios26SettingsView(cell)) return;
@@ -97,15 +126,10 @@ static void haoge_settingsshelf_ios26Cell(UITableViewCell *cell) {
     cell.preservesSuperviewLayoutMargins = NO;
     if (haoge_settingsshelf_ios26ExemptCell(cell)) return;
     // Only row backgrounds: do not restyle icons, text, accessory views or controls.
-    haoge_settingsshelf_ios26RoundBackground(cell.backgroundView);
-    haoge_settingsshelf_ios26RoundBackground(cell.selectedBackgroundView);
-    for (UIView *child in cell.subviews) {
-        if (child == cell.contentView || [child isKindOfClass:UIControl.class] ||
-            [child isKindOfClass:UIImageView.class]) continue;
-        if ([NSStringFromClass(child.class) containsString:@"Background"] &&
-            CGRectGetWidth(child.bounds) >= CGRectGetWidth(cell.bounds) * 0.8)
-            haoge_settingsshelf_ios26RoundBackground(child);
-    }
+    haoge_settingsshelf_ios26RoundBackground(cell.backgroundView, 0);
+    haoge_settingsshelf_ios26RoundBackground(cell.selectedBackgroundView, 0);
+    for (UIView *child in cell.subviews)
+        haoge_settingsshelf_ios26FindBackground(cell, child, 0);
 }
 
 @interface HaogeSettingsShelfIOS26FadeView : UIView
@@ -165,28 +189,6 @@ static void haoge_settingsshelf_ios26TopFade(UIView *wrapper) {
     CGFloat top = MAX(0, wrapper.safeAreaInsets.top);
     fade.frame = CGRectMake(0, 0, CGRectGetWidth(wrapper.bounds), MAX(60, top + 16));
     [wrapper bringSubviewToFront:fade];
-}
-
-// Preserve native actions/gestures/accessibility; decorate the existing back button only.
-static BOOL haoge_settingsshelf_ios26HasBackMask(UIView *view, NSUInteger depth) {
-    if (depth > 5) return NO;
-    if (haoge_settingsshelf_ios26Exact(view, @"_UIBackButtonMaskView")) return YES;
-    for (UIView *child in view.subviews)
-        if (haoge_settingsshelf_ios26HasBackMask(child, depth + 1)) return YES;
-    return NO;
-}
-static void haoge_settingsshelf_ios26Navigation(UINavigationBar *bar) {
-    if (!haoge_settingsshelf_ios26SettingsView(bar) || !bar.backItem) return;
-    for (UIView *content in bar.subviews) {
-        if (!haoge_settingsshelf_ios26Exact(content, @"_UINavigationBarContentView")) continue;
-        for (UIView *button in content.subviews) {
-            if (!haoge_settingsshelf_ios26Exact(button, @"_UIButtonBarButton") ||
-                !haoge_settingsshelf_ios26HasBackMask(button, 0)) continue;
-            button.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-            button.layer.cornerRadius = CGRectGetHeight(button.bounds) * 0.5;
-            button.layer.cornerCurve = kCACornerCurveContinuous;
-        }
-    }
 }
 
 @interface HaogeSettingsShelfIOS26SidebarState : NSObject
@@ -385,7 +387,6 @@ static void haoge_settingsshelf_ios26Install(void) {
     haoge_settingsshelf_ios26HookVoid(@"PSTableCell", @"layoutSubviews", ^(id value) { haoge_settingsshelf_ios26Cell(value); });
     for (NSString *selector in @[@"didMoveToWindow", @"layoutSubviews"]) {
         haoge_settingsshelf_ios26HookVoid(@"UIViewControllerWrapperView", selector, ^(id value) { haoge_settingsshelf_ios26TopFade(value); });
-        haoge_settingsshelf_ios26HookVoid(@"UINavigationBar", selector, ^(id value) { haoge_settingsshelf_ios26Navigation(value); });
         haoge_settingsshelf_ios26HookVoid(@"UILayoutContainerView", selector, ^(id value) { haoge_settingsshelf_ios26LayoutSidebar(value); });
     }
     haoge_settingsshelf_ios26HookVoid(@"UISplitViewController", @"viewDidLayoutSubviews", ^(id value) { haoge_settingsshelf_ios26Split(value); });
