@@ -12,9 +12,9 @@ int main(void) {
     assert(haoge_settingsshelf_ios26RowHeight(44, false, true) == 44);
     assert(haoge_settingsshelf_ios26RowHeight(43.99, false, false) == 43.99);
     assert(isnan(haoge_settingsshelf_ios26RowHeight(NAN, false, false)));
-    assert(haoge_settingsshelf_ios26Corner(10, 52) == 32);
-    assert(haoge_settingsshelf_ios26Corner(27, 52) == 32);
-    assert(haoge_settingsshelf_ios26Corner(32, 52) == 32);
+    assert(haoge_settingsshelf_ios26Corner(10, 52) == 60);
+    assert(haoge_settingsshelf_ios26Corner(27, 52) == 60);
+    assert(haoge_settingsshelf_ios26Corner(60, 52) == 60);
     assert(haoge_settingsshelf_ios26Corner(0, 52) == 0);
     assert(isnan(haoge_settingsshelf_ios26Corner(NAN, 52)));
     assert(haoge_settingsshelf_ios26Corner(4, 52) == 4);
