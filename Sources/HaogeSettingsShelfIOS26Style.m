@@ -82,48 +82,28 @@ static CGSize haoge_settingsshelf_ios26CellSize(UIView *cell, CGSize size) {
     return size;
 }
 static BOOL haoge_settingsshelf_ios26BackgroundContent(UIView *view, CGFloat minimumBackgroundWidth) {
-    BOOL smallImageContent = [view isKindOfClass:UIImageView.class] &&
-        CGRectGetWidth(view.bounds) < minimumBackgroundWidth;
-    return smallImageContent || [view isKindOfClass:UIControl.class] ||
-        [view isKindOfClass:UILabel.class] || [view isKindOfClass:UITextView.class];
+    if ([view isKindOfClass:UIControl.class] || [view isKindOfClass:UILabel.class] ||
+        [view isKindOfClass:UITextView.class]) return YES;
+    return [view isKindOfClass:UIImageView.class] && CGRectGetWidth(view.bounds) < minimumBackgroundWidth;
 }
-static void haoge_settingsshelf_ios26RoundBackground(UIView *view, NSUInteger depth, CGFloat minimumBackgroundWidth) {
-    if (!view || depth > 8 || haoge_settingsshelf_ios26BackgroundContent(view, minimumBackgroundWidth)) return;
-    // Large image-backed UIKit background views are valid card layers; small icon images are excluded.
-    // Preserve the system's corner mask so middle rows remain square.
-    CALayer *layer = view.layer;
-    CGFloat radius = haoge_settingsshelf_ios26Corner(layer.cornerRadius, CGRectGetHeight(view.bounds));
-    if (radius != layer.cornerRadius) {
-        layer.cornerRadius = radius;
-        layer.cornerCurve = kCACornerCurveContinuous;
-    }
-    CALayer *mask = layer.mask;
-    if (mask) {
-        CGFloat maskRadius = haoge_settingsshelf_ios26Corner(mask.cornerRadius, CGRectGetHeight(mask.bounds));
-        if (maskRadius != mask.cornerRadius) {
-            mask.cornerRadius = maskRadius;
-            mask.cornerCurve = kCACornerCurveContinuous;
-        }
-    }
-    for (UIView *child in view.subviews)
-        haoge_settingsshelf_ios26RoundBackground(child, depth + 1, minimumBackgroundWidth);
-}
-static void haoge_settingsshelf_ios26FindBackground(UITableViewCell *cell, UIView *view, NSUInteger depth) {
+static void haoge_settingsshelf_ios26RoundCellTree(UITableViewCell *cell) {
+    if (!cell) return;
     CGFloat minimumBackgroundWidth = CGRectGetWidth(cell.bounds) * 0.8;
-    if (!view || depth > 8 || view == cell.contentView ||
-        haoge_settingsshelf_ios26BackgroundContent(view, minimumBackgroundWidth)) return;
-    BOOL namedBackground = [NSStringFromClass(view.class) containsString:@"Background"] &&
-        CGRectGetWidth(view.bounds) >= minimumBackgroundWidth;
-    CGFloat existingRadius = view.layer.cornerRadius;
-    BOOL wideRoundedImage = [view isKindOfClass:UIImageView.class] &&
-        CGRectGetWidth(view.bounds) >= minimumBackgroundWidth &&
-        (fabs(existingRadius - 10.0) <= 0.25 || fabs(existingRadius - 27.0) <= 0.25);
-    if (view == cell.backgroundView || view == cell.selectedBackgroundView || namedBackground || wideRoundedImage) {
-        haoge_settingsshelf_ios26RoundBackground(view, 0, minimumBackgroundWidth);
-        return;
+    NSMutableArray<UIView *> *stack = [NSMutableArray arrayWithObject:cell];
+    while (stack.count) {
+        UIView *view = stack.lastObject;
+        [stack removeLastObject];
+        if (haoge_settingsshelf_ios26BackgroundContent(view, minimumBackgroundWidth)) continue;
+        // Mirror upstream's cell-root full-subview walk, including contentView.
+        // Skip small icon images and interactive/text content to keep them untouched.
+        CALayer *layer = view.layer;
+        CGFloat radius = haoge_settingsshelf_ios26Corner(layer.cornerRadius, CGRectGetHeight(view.bounds));
+        if (radius != layer.cornerRadius) {
+            layer.cornerRadius = radius;
+            layer.cornerCurve = kCACornerCurveContinuous;
+        }
+        [stack addObjectsFromArray:view.subviews];
     }
-    for (UIView *child in view.subviews)
-        haoge_settingsshelf_ios26FindBackground(cell, child, depth + 1);
 }
 static void haoge_settingsshelf_ios26Cell(UITableViewCell *cell) {
     if (!haoge_settingsshelf_ios26SettingsView(cell)) return;
@@ -132,12 +112,7 @@ static void haoge_settingsshelf_ios26Cell(UITableViewCell *cell) {
     if (!UIEdgeInsetsEqualToEdgeInsets(cell.layoutMargins, inset)) cell.layoutMargins = inset;
     cell.preservesSuperviewLayoutMargins = NO;
     if (haoge_settingsshelf_ios26ExemptCell(cell)) return;
-    // Only row backgrounds: do not restyle icons, text, accessory views or controls.
-    CGFloat minimumBackgroundWidth = CGRectGetWidth(cell.bounds) * 0.8;
-    haoge_settingsshelf_ios26RoundBackground(cell.backgroundView, 0, minimumBackgroundWidth);
-    haoge_settingsshelf_ios26RoundBackground(cell.selectedBackgroundView, 0, minimumBackgroundWidth);
-    for (UIView *child in cell.subviews)
-        haoge_settingsshelf_ios26FindBackground(cell, child, 0);
+    haoge_settingsshelf_ios26RoundCellTree(cell);
 }
 
 @interface HaogeSettingsShelfIOS26FadeView : UIView

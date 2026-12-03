@@ -14,7 +14,7 @@ static inline double haoge_settingsshelf_ios26RowHeight(double original, bool ex
 }
 static inline double haoge_settingsshelf_ios26Corner(double original, double height) {
     return isfinite(original) && isfinite(height) && height > 0.0 &&
-        (fabs(original - 10.0) <= 0.25 || fabs(original - 27.0) <= 0.25)
+        (fabs(original - 10.0) <= 0.25 || fabs(original - 27.0) <= 0.25 || fabs(original - 32.0) <= 0.25)
         ? HAOGE_SETTINGSSHELF_IOS26_ROW_RADIUS : original;
 }
 static inline bool haoge_settingsshelf_ios26CanInset(double width, double height, double top) {

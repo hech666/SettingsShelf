@@ -35,12 +35,12 @@
 
 - 改动标准设置行的圆角、内边距与 52 pt 行高；原始高度超过 52 pt 的行不压缩，分段/滑条单元格与无障碍字号不调整行高。
 - 离屏测高不要求 cell 已进入窗口，但必须由响应链、cell.target 或 specifier.target 确认属于 Preferences 列表控制器；未知归属保留原始结果。可见外观修改仍要求在窗。
-- 返回按钮完全保留系统原样，不添加白色圆角底。分组卡片的背景圆角目标为 60 pt；向内查找实际背景及圆角遮罩，保留系统各角掩码和中间行直边，不改图标或控件。
+- 返回按钮完全保留系统原样，不添加白色圆角底。分组卡片背景目标为60pt；按原版从cell根节点遍历完整子视图（包含contentView），只将既有10/27/32pt圆角改为60pt，跳过小图标、文字和控件，并保留系统角掩码。
 - 保留顶部非交互渐变；在系统已采用分栏布局时调整侧栏卡片与搜索框，不强行让手机进入分栏。搜索框的尺寸缩放仅在识别出的侧栏内执行。
 - 保留原生开关、滑条、图标、点击动作、路由与标识。不加入玻璃效果、Metal、自定义 CAFilter、private backdrop 或任何 backboardd／SpringBoard 注入。
 - 是从 Liquid (Gl)ass 0.1.1-2b 样式部分适配的修改版，并非完整 SettingsControls，也不是苹果 iOS 26 原生设置。来源、固定提交和非商业许可见 `ThirdParty/Liquidass/NOTICE.md` 与同目录 `LICENSE`。
 
-**本次基于已交付 5.2.0-18，使用独立分支 `feature/ios26-rounded60`，只将分组卡片圆角目标改为 60 pt 并同步测试预期与文档。** 按用户要求不追加本地编译或功能测试，保留原 GitHub Actions 检查；最终链接与 deb 验收以该提交对应的云端记录为准，版本由云构建次数决定。不改 main，不创建 Release；未做设备注入或视觉验证。
+**本次基于已交付 5.2.0-20，使用独立分支 `feature/ios26-rounded-traversal`，修复圆角遍历漏掉 cell 根与 contentView 子树的问题。** 按用户偏好不追加本地编译或功能测试，保留既有 GitHub Actions 检查；最终链接与 deb 验收以云端记录为准。基于单 arm64e RootHide，不改 main，不创建 Release；未做设备视觉验证。
 
 ## GitHub 云编译
 

@@ -126,10 +126,13 @@ for forbidden in ('CAFilter','CABackdrop','Metal','backboardd','addTarget:','set
     assert forbidden not in style, ('renderer or action replacement in style module',forbidden)
 for removed_navigation in ('haoge_settingsshelf_ios26Navigation', 'haoge_settingsshelf_ios26HasBackMask', '@"UINavigationBar"', '_UIButtonBarButton'):
     assert removed_navigation not in style, ('back-button decoration remains', removed_navigation)
-background=style.split('static void haoge_settingsshelf_ios26RoundBackground(',1)[1].split('static void haoge_settingsshelf_ios26Cell(',1)[0]
-assert 'haoge_settingsshelf_ios26RoundBackground(child, depth + 1, minimumBackgroundWidth)' in background
-assert 'UIImageView.class' in background and 'wideRoundedImage' in background
-assert 'view == cell.contentView' in background
+background=style.split('static void haoge_settingsshelf_ios26RoundCellTree(',1)[1].split('static void haoge_settingsshelf_ios26Cell(',1)[0]
+assert '[cell.contentView' not in background
+assert 'NSMutableArray<UIView *> *stack = [NSMutableArray arrayWithObject:cell]' in background
+assert '[stack addObjectsFromArray:view.subviews]' in background
+assert 'haoge_settingsshelf_ios26BackgroundContent(view, minimumBackgroundWidth)' in background
+assert 'view == cell.contentView' not in background
+assert 'UIImageView.class' in background and 'UIControl.class' in background
 assert 'maskedCorners =' not in background and 'masksToBounds =' not in background
 assert 'QuartzCore' in (root/'Makefile').read_text()
 assert 'IOS26StylePolicyTests.c' in workflow
