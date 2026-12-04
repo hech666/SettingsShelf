@@ -135,6 +135,13 @@ assert 'view == cell.contentView' not in background
 assert 'UIImageView.class' in content and 'UIControl.class' in content
 assert 'UILabel.class' in content and 'UITextView.class' in content
 assert 'maskedCorners =' not in background and 'masksToBounds =' not in background
+single_row=style.split('static BOOL haoge_settingsshelf_ios26SingleRowCell(',1)[1].split('static BOOL haoge_settingsshelf_ios26BackgroundContent(',1)[0]
+assert 'indexPathForCell:cell' in single_row and 'numberOfRowsInSection:path.section] == 1' in single_row
+assert 'table.style == UITableViewStylePlain' in single_row
+assert 'BOOL singleRow = haoge_settingsshelf_ios26SingleRowCell(cell)' in background
+assert 'haoge_settingsshelf_ios26RowCorner(layer.cornerRadius, height, singleRow, previouslyStyled)' in background
+assert 'HaogeSettingsShelfIOS26RowRadiusKey' in background
+assert 'height = MIN(height, CGRectGetHeight(cell.bounds))' in background
 assert 'QuartzCore' in (root/'Makefile').read_text()
 assert 'IOS26StylePolicyTests.c' in workflow
 for filename in ('LICENSE','NOTICE.md'):
