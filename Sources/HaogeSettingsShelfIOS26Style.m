@@ -82,16 +82,6 @@ static CGSize haoge_settingsshelf_ios26CellSize(UIView *cell, CGSize size) {
             haoge_settingsshelf_ios26ExemptCell(cell), haoge_settingsshelf_ios26Accessibility(cell));
     return size;
 }
-static BOOL haoge_settingsshelf_ios26SingleRowCell(UITableViewCell *cell) {
-    UITableView *table = nil;
-    for (UIView *node = cell.superview; node; node = node.superview) {
-        if ([node isKindOfClass:UITableView.class]) { table = (UITableView *)node; break; }
-    }
-    if (!table || table.style == UITableViewStylePlain) return NO;
-    NSIndexPath *path = [table indexPathForCell:cell];
-    if (!path || path.row != 0 || path.section >= table.numberOfSections) return NO;
-    return [table numberOfRowsInSection:path.section] == 1;
-}
 static BOOL haoge_settingsshelf_ios26BackgroundContent(UIView *view, CGFloat minimumBackgroundWidth) {
     if ([view isKindOfClass:UIControl.class] || [view isKindOfClass:UILabel.class] ||
         [view isKindOfClass:UITextView.class]) return YES;
@@ -100,23 +90,20 @@ static BOOL haoge_settingsshelf_ios26BackgroundContent(UIView *view, CGFloat min
 static void haoge_settingsshelf_ios26RoundCellTree(UITableViewCell *cell) {
     if (!cell) return;
     CGFloat minimumBackgroundWidth = CGRectGetWidth(cell.bounds) * 0.8;
-    BOOL singleRow = haoge_settingsshelf_ios26SingleRowCell(cell);
     NSMutableArray<UIView *> *stack = [NSMutableArray arrayWithObject:cell];
     while (stack.count) {
         UIView *view = stack.lastObject;
         [stack removeLastObject];
         if (haoge_settingsshelf_ios26BackgroundContent(view, minimumBackgroundWidth)) continue;
-        // Mirror upstream's cell-root full-subview walk, including contentView.
-        // Skip small icon images and interactive/text content to keep them untouched.
+        // Keep the full walk and UIKit's curve, corner selection and clipping.
+        // Short first/last-row layers need the same height guard as single rows.
         CALayer *layer = view.layer;
-        CGFloat height = CGRectGetHeight(view.bounds);
-        if (singleRow) height = MIN(height, CGRectGetHeight(cell.bounds));
+        CGFloat height = MIN(CGRectGetHeight(view.bounds), CGRectGetHeight(cell.bounds));
         NSNumber *applied = objc_getAssociatedObject(layer, &HaogeSettingsShelfIOS26RowRadiusKey);
         BOOL previouslyStyled = applied && fabs(layer.cornerRadius - applied.doubleValue) <= 0.001;
-        CGFloat radius = haoge_settingsshelf_ios26RowCorner(layer.cornerRadius, height, singleRow, previouslyStyled);
+        CGFloat radius = haoge_settingsshelf_ios26RowCorner(layer.cornerRadius, height, previouslyStyled);
         if (radius != layer.cornerRadius) {
             layer.cornerRadius = radius;
-            layer.cornerCurve = kCACornerCurveContinuous;
             objc_setAssociatedObject(layer, &HaogeSettingsShelfIOS26RowRadiusKey, @(radius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         } else if (applied && !previouslyStyled) {
             // UIKit replaced this layer's radius; do not mistake it for our previous value.

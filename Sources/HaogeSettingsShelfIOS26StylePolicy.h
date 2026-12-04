@@ -17,13 +17,13 @@ static inline double haoge_settingsshelf_ios26Corner(double original, double hei
         (fabs(original - 10.0) <= 0.25 || fabs(original - 27.0) <= 0.25 || fabs(original - 32.0) <= 0.25)
         ? HAOGE_SETTINGSSHELF_IOS26_ROW_RADIUS : original;
 }
-static inline double haoge_settingsshelf_ios26RowCorner(double original, double height, bool singleRow, bool previouslyStyled) {
+static inline double haoge_settingsshelf_ios26RowCorner(double original, double height, bool previouslyStyled) {
     if (!isfinite(original) || !isfinite(height) || height <= 0.0) return original;
     double radius = previouslyStyled ? HAOGE_SETTINGSSHELF_IOS26_ROW_RADIUS
         : haoge_settingsshelf_ios26Corner(original, height);
     if (radius != HAOGE_SETTINGSSHELF_IOS26_ROW_RADIUS) return original;
-    // Opposing corners of a single-row card must fit within its height.
-    return singleRow ? fmin(radius, height * 0.5) : radius;
+    // Treat 32 pt as a ceiling; every per-row background must fit its height.
+    return fmin(radius, height * 0.5);
 }
 static inline bool haoge_settingsshelf_ios26CanInset(double width, double height, double top) {
     return isfinite(width) && isfinite(height) && isfinite(top) && top >= 12.0 &&
